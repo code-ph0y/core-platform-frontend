@@ -24,10 +24,16 @@ export type QueryFilter =
   | { and: QueryFilter[] }
   | { or: QueryFilter[] };
 
+export interface QueryRelationshipSelection {
+  fields: string[];
+  optional?: boolean;
+}
+
 export interface ResourceQuery {
   name?: string;
   resource: string;
   fields?: string[];
+  relationships?: Record<string, QueryRelationshipSelection>;
   filter?: QueryFilter;
   sort?: Array<{
     field: string;
@@ -66,7 +72,7 @@ export class DataService {
   private readonly queryV1Url =
     `${environment.apiUrl}/api/query`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
   /**
    * Legacy query endpoint.
@@ -89,10 +95,13 @@ export class DataService {
   }
 
   /**
-   * Core Platform Query Engine V1.
+   * Core Platform Query Engine.
    *
-   * The backend validates resources and fields,
-   * authorizes access, and enforces organisation scope.
+   * Supports resource and relationship projections.
+   *
+   * The backend validates resources, relationships and
+   * fields, authorizes access, and enforces organisation
+   * scope.
    *
    * Authentication and organisation headers continue
    * through the application's existing HTTP interceptors.

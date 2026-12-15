@@ -1,4 +1,3 @@
-
 import type {
   ResourceQuery
 } from './services/data.service';
@@ -37,6 +36,8 @@ export interface LoadDataParams {
   queryId: string;
   bindVars?: Dict;
   query?: ResourceQuery;
+  /** Explicit, trusted read-only catalogue source. */
+  source?: 'permission-catalogue';
   connectionType?: ConnectionType;
   interval?: number;
 }
@@ -46,7 +47,7 @@ export interface LoadDataBatchParams {
   requests: Array<
     Pick<
       LoadDataParams,
-      'containerId' | 'queryId' | 'bindVars' | 'query'
+      'containerId' | 'queryId' | 'bindVars' | 'query' | 'source'
     >
   >;
 }

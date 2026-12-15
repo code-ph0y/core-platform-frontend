@@ -20,6 +20,7 @@ import {
 
 import {
   defer,
+  EMPTY,
   forkJoin,
   from,
   merge,
@@ -29,6 +30,7 @@ import {
 
 import {
   preloadDataFromPageDefinition,
+  refreshPageData,
   loadData,
   loadDataBatch,
   loadDataFailure,
@@ -111,6 +113,9 @@ export class DataManagerEffects {
     this.clear$
   );
 
+  /** Resolved page loads only; never contains Action form parameters. */
+  private pageRequests: LoadDataBatchParams['requests'] = [];
+
   constructor() {
     console.debug(
       '[DataManagerEffects] init'
@@ -150,13 +155,25 @@ export class DataManagerEffects {
    */
   readonly preloadFromPageDefinition$ =
     createEffect(() =>
-      this.actions$.pipe(
-        ofType(preloadDataFromPageDefinition),
+      merge(
+        this.actions$.pipe(
+          ofType(preloadDataFromPageDefinition, refreshPageData)
+        ),
+        this.cancelDataRequests$.pipe(map(() => clearDataManager()))
+      ).pipe(
+        mergeMap(event => {
+          if (event.type === clearDataManager.type) {
+            this.pageRequests = [];
+            return EMPTY;
+          }
 
-        mergeMap(({
-                    pageDefinition,
-                    routeParams
-                  }) => {
+          if (event.type === refreshPageData.type) {
+            return this.pageRequests.length
+              ? of(loadDataBatch({ requests: [...this.pageRequests] }))
+              : EMPTY;
+          }
+
+          const { pageDefinition, routeParams } = event;
           const declarations =
             collectLoads(pageDefinition);
 
@@ -178,6 +195,7 @@ export class DataManagerEffects {
               requests.push({
                 containerId: declaration.containerId,
                 queryId: declaration.queryId,
+                ...(declaration.source !== undefined ? { source: declaration.source } : {}),
                 bindVars,
                 ...(declaration.query !== undefined
                   ? { query: declaration.query }
@@ -212,6 +230,9 @@ export class DataManagerEffects {
             ReturnType<typeof loadDataBatch>
           > = [...failures];
 
+          // Replace, rather than append, the current page's resolved loads.
+          this.pageRequests = [...requests];
+
           if (requests.length > 0) {
             actions.push(
               loadDataBatch({ requests })
@@ -238,10 +259,17 @@ export class DataManagerEffects {
   private executeLoad(
     request: Pick<
       LoadDataParams,
-      'queryId' | 'bindVars' | 'query'
+      'queryId' | 'bindVars' | 'query' | 'source'
     >
   ): Observable<any> {
     return defer(() => {
+      if (request.source !== undefined) {
+        if (request.source !== 'permission-catalogue' || request.query !== undefined ||
+            Object.keys(request.bindVars ?? {}).length !== 0) {
+          throw new Error('Invalid catalogue load declaration');
+        }
+        return this.dataService.getPermissionCatalogue();
+      }
       if (request.query === undefined) {
         return this.dataService.getQuery(
           request.queryId,
@@ -288,12 +316,14 @@ export class DataManagerEffects {
                   containerId,
                   queryId,
                   bindVars,
-                  query
+                  query,
+                  source
                 }) =>
         this.executeLoad({
           queryId,
           bindVars,
-          query
+          query,
+          source
         }).pipe(
           map(data =>
             loadDataSuccess({
@@ -340,12 +370,14 @@ export class DataManagerEffects {
                                       containerId,
                                       queryId,
                                       bindVars,
-                                      query
+                                      query,
+                  source
                                     }) =>
           this.executeLoad({
             queryId,
             bindVars,
-            query
+            query,
+          source
           }).pipe(
             map(data =>
               loadDataSuccess({
@@ -557,7 +589,8 @@ function collectLoads(
         JSON.stringify(
           {
             bindVars: load.bindVars || {},
-            query: load.query ?? null
+            query: load.query ?? null,
+            source: load.source ?? null
           }
         );
 
@@ -565,6 +598,7 @@ function collectLoads(
         containerId,
         queryId: load.queryId,
         bindVars: load.bindVars,
+        ...(load.source !== undefined ? { source: load.source } : {}),
         ...(load.query !== undefined
           ? { query: load.query }
           : {})

@@ -1,3 +1,5 @@
+import { provideMockStore } from '@ngrx/store/testing';
+import { selectPageDefinition } from '../core/data/facades/container-manager/selectors/container-manager.selectors';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { PageComponent } from './page.component';
@@ -11,6 +13,7 @@ describe('PageComponent', () => {
     TestBed.configureTestingModule({
       declarations: [PageComponent],
       providers: [
+        provideMockStore({ selectors: [{ selector: selectPageDefinition, value: null }] }),
         {
           provide: ActivatedRoute,
           useValue: {

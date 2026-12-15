@@ -1,4 +1,3 @@
-
 import { TestBed } from '@angular/core/testing';
 
 import { Actions } from '@ngrx/effects';
@@ -13,6 +12,7 @@ import {
 
 import {
   preloadDataFromPageDefinition,
+  refreshPageData,
   loadData,
   loadDataBatch,
   loadDataFailure,
@@ -1046,4 +1046,24 @@ describe('DataManagerEffects — route preloading', () => {
       action => action.type === loadDataSuccess.type
     )).toBe(false);
   });
+
+  it('refreshes resolved route requests and replaces them on a new page', () => {
+    const emitted = captureExecutedPreloads();
+    const definition = page({ load: {
+      containerId: 'customer', queryId: 'getCustomer', bindVars: { id: '$route.id' }
+    } });
+    actions$.next(preloadDataFromPageDefinition({ pageDefinition: definition, routeParams: { id: '123' } }));
+    actions$.next(refreshPageData());
+    expect(dataService.getQuery).toHaveBeenCalledTimes(2);
+    expect(dataService.getQuery).toHaveBeenNthCalledWith(2, 'getCustomer', expect.objectContaining({ id: '123' }));
+    actions$.next(preloadDataFromPageDefinition({ pageDefinition: definition, routeParams: { id: '456' } }));
+    actions$.next(refreshPageData());
+    expect(dataService.getQuery).toHaveBeenCalledTimes(4);
+    expect(dataService.getQuery).toHaveBeenNthCalledWith(4, 'getCustomer', expect.objectContaining({ id: '456' }));
+    expect(emitted.filter(action => action.type === loadDataSuccess.type)).toHaveLength(4);
+    actions$.next(clearPageDefinition());
+    actions$.next(refreshPageData());
+    expect(dataService.getQuery).toHaveBeenCalledTimes(4);
+  });
+
 });

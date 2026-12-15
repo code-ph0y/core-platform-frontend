@@ -3,6 +3,7 @@ import { Store } from '@ngrx/store';
 
 import {
   preloadDataFromPageDefinition,
+  refreshPageData,
   loadData,
   loadDataBatch,
   saveData,
@@ -17,7 +18,9 @@ import {
   ContainerSpec
 } from './data-manager.types';
 
-import { selectContainerDataById } from './selectors/data-manager.selectors';
+import {
+  selectContainerDataById
+} from './selectors/data-manager.selectors';
 
 export * from './reducers/data-manager.reducer';
 export * from './actions/data-manager.actions';
@@ -29,8 +32,22 @@ export const dataManagerKey = 'data';
 export class DataManagerFacade {
   private store = inject(Store);
 
-  preloadFromPageDefinition(pageDefinition: ContainerSpec | ContainerSpec[]) {
-    this.store.dispatch(preloadDataFromPageDefinition({ pageDefinition }));
+  preloadFromPageDefinition(
+    pageDefinition: ContainerSpec | ContainerSpec[]
+  ) {
+    this.store.dispatch(
+      preloadDataFromPageDefinition({ pageDefinition })
+    );
+  }
+
+  /**
+   * Refresh the current page's resolved data requests.
+   *
+   * The Data Manager effects retain the current page
+   * requests and clear them when the context changes.
+   */
+  refreshPageData(): void {
+    this.store.dispatch(refreshPageData());
   }
 
   loadData(params: LoadDataParams) {
@@ -50,6 +67,9 @@ export class DataManagerFacade {
   }
 
   getDataById(containerId: string) {
-    return this.store.select(selectContainerDataById, { containerId });
+    return this.store.select(
+      selectContainerDataById,
+      { containerId }
+    );
   }
 }

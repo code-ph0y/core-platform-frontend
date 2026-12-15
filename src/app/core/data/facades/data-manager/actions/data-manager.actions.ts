@@ -40,6 +40,11 @@ export const preloadDataFromPageDefinition = createAction(
   }>()
 );
 
+/** Refresh the current page's retained, resolved data requests. */
+export const refreshPageData = createAction(
+  '[Data] Refresh Page Data'
+);
+
 /** Load a single query. */
 export const loadData = createAction(
   '[Data] Load',

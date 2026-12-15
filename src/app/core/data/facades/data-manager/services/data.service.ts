@@ -64,6 +64,12 @@ export interface QueryV1Response {
   >;
 }
 
+export interface PermissionCatalogueEntry {
+  id: string;
+  label: string;
+  group: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private readonly apiUrl =
@@ -112,6 +118,13 @@ export class DataService {
     return this.http.post<QueryV1Response>(
       this.queryV1Url,
       request
+    );
+  }
+
+  getPermissionCatalogue(): Observable<{ data: PermissionCatalogueEntry[] }> {
+    const base = environment.apiUrl.replace(/\/+$/, '');
+    return this.http.get<{ data: PermissionCatalogueEntry[] }>(
+      `${base}/api/permissions/catalogue`
     );
   }
 

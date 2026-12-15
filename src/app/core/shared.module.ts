@@ -5,7 +5,7 @@ import { RouterLink, RouterLinkWithHref } from '@angular/router';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { NgxSpinnerModule } from 'ngx-spinner';
 
-import { ContainerModule } from './plugins/containers/container-module';
+import { NODE_PROVIDERS } from './plugins/nodes/node-providers';
 
 @NgModule({
   declarations: [
@@ -15,9 +15,9 @@ import { ContainerModule } from './plugins/containers/container-module';
     NgbModule,
     NgxSpinnerModule,
     RouterLink,
-    RouterLinkWithHref,
-    ContainerModule
+    RouterLinkWithHref
   ],
+  providers: [...NODE_PROVIDERS],
   exports: [
   ]
 })

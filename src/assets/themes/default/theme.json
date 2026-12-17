@@ -1,0 +1,13 @@
+{
+  "id": "default",
+  "name": "default",
+  "label": "VariableWorks Default",
+  "description": "A clean, adaptable theme for VariableWorks applications.",
+  "version": "0.1.0",
+  "author": "VariableWorks",
+  "stylesheet": "theme.css",
+  "modes": ["light", "dark"],
+  "compatibility": {
+    "themeApi": 1
+  }
+}

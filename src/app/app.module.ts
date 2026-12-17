@@ -1,5 +1,6 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
+import { NgModule, inject, provideAppInitializer } from '@angular/core';
+import { ThemeService } from './core/theme/theme.service';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -17,6 +18,9 @@ import { CoreModule } from './core.module';
     CoreModule,
     SharedModule,
     PageModule
+  ],
+  providers: [
+    provideAppInitializer(() => inject(ThemeService).initialize())
   ],
   bootstrap: [AppComponent]
 })

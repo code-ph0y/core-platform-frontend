@@ -1,8 +1,8 @@
-
 import { NgModule } from '@angular/core';
+
 import {
   RouterModule,
-  Routes
+  Routes,
 } from '@angular/router';
 
 /**
@@ -27,7 +27,7 @@ const routes: Routes = [
      */
     path: '',
     redirectTo: '/login',
-    pathMatch: 'full'
+    pathMatch: 'full',
   }
 ];
 

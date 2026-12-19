@@ -10,14 +10,14 @@ import { CoreModule } from './core.module';
 
 @NgModule({
   declarations: [
-    AppComponent
+    AppComponent,
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     CoreModule,
     SharedModule,
-    PageModule
+    PageModule,
   ],
   providers: [
     provideAppInitializer(() => inject(ThemeService).initialize())

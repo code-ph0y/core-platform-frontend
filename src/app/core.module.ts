@@ -68,7 +68,7 @@ import { AuthTokenInterceptor } from './core/data/facades/authentication/interce
     // Global error handler
     {
       provide: ErrorHandler,
-      useClass: GlobalErrorHandler
+      useClass: GlobalErrorHandler,
     },
 
     // HTTP interceptors
@@ -77,6 +77,7 @@ import { AuthTokenInterceptor } from './core/data/facades/authentication/interce
       useClass: AuthTokenInterceptor,
       multi: true,
     },
+
     {
       provide: HTTP_INTERCEPTORS,
       useClass: HttpErrorInterceptor,

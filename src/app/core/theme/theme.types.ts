@@ -1,11 +1,11 @@
-export type ThemeId = 'legacy' | 'default';
+export type ThemeId = 'default';
 export type ThemeMode = 'light' | 'dark';
 export type ThemeDensity = 'comfortable' | 'compact';
 
 export interface ThemeDefinition {
   readonly id: ThemeId;
   readonly label: string;
-  readonly stylesheet: string | null;
+  readonly stylesheet: string;
 }
 
 export interface ThemePreferences {

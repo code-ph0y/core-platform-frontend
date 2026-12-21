@@ -45,8 +45,7 @@ export class ThemeService implements OnDestroy {
     }
     const preferences = parseThemePreferences(raw);
     this.update({ mode: preferences.mode, density: preferences.density });
-    this.applyRoot();
-    // Failure resolves normally; startup must not depend on an optional theme.
+    // Only activate root attributes after the stylesheet has loaded.
     await this.selectTheme(preferences.themeId);
   }
 
@@ -57,17 +56,12 @@ export class ThemeService implements OnDestroy {
 
     // Last valid selection wins. Cancel the pending link and settle its promise.
     this.pending?.cancel();
-    if (theme.id === this.state().themeId) {
+    if (theme.id === this.state().themeId && this.activeLink) {
       this.update({ loading: false, error: null });
       this.applyRoot();
       this.save();
       return true;
     }
-    if (!theme.stylesheet) {
-      this.commit(theme);
-      return true;
-    }
-
     this.update({ loading: true, error: null });
     return this.load(theme);
   }
@@ -118,7 +112,7 @@ export class ThemeService implements OnDestroy {
       this.pending = { cancel: () => finish('cancelled') };
 
       try {
-        const href = new URL(theme.stylesheet!, this.document.baseURI);
+        const href = new URL(theme.stylesheet, this.document.baseURI);
         const origin = this.document.defaultView?.location.origin;
         if (!origin || href.origin !== origin || !['http:', 'https:'].includes(href.protocol)) {
           finish('failed');
@@ -139,10 +133,10 @@ export class ThemeService implements OnDestroy {
     });
   }
 
-  private commit(theme: ThemeDefinition, link?: HTMLLinkElement): void {
+  private commit(theme: ThemeDefinition, link: HTMLLinkElement): void {
     const previous = this.activeLink;
     this.activeLink = link;
-    if (link) link.media = 'all';
+    link.media = 'all';
     this.update({ themeId: theme.id, loading: false, error: null });
     this.applyRoot();
     previous?.remove();
@@ -152,7 +146,7 @@ export class ThemeService implements OnDestroy {
   private applyRoot(): void {
     const root = this.document.documentElement;
     const { themeId, mode, density } = this.state();
-    if (themeId === 'legacy') {
+    if (!this.activeLink) {
       root.removeAttribute('data-vws-theme');
       root.removeAttribute('data-vws-mode');
       root.removeAttribute('data-vws-density');

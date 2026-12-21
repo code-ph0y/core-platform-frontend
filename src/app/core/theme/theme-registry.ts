@@ -3,7 +3,6 @@ import { ThemeDefinition, ThemeId, ThemePreferences } from './theme.types';
 // Trusted, locally shipped assets only. Never construct a URL from metadata,
 // organisation settings or browser storage.
 export const THEMES: readonly ThemeDefinition[] = Object.freeze([
-  Object.freeze({ id: 'legacy', label: 'Existing theme', stylesheet: null } as const),
   Object.freeze({
     id: 'default',
     label: 'VariableWorks Default',
@@ -11,9 +10,8 @@ export const THEMES: readonly ThemeDefinition[] = Object.freeze([
   } as const)
 ]);
 
-// Transitional default: preserve the existing application until its new CSS
-// contract has been fully implemented and integration tested.
-export const DEFAULT_THEME: ThemeId = 'legacy';
+// Legacy stored preferences now fall back to the shipped default theme.
+export const DEFAULT_THEME: ThemeId = 'default';
 export const THEME_STORAGE_KEY = 'vws.theme.preferences.v1';
 
 export function findTheme(id: unknown): ThemeDefinition | undefined {

@@ -1,14 +1,15 @@
 <!-- Organisation selector -->
 <ng-container *ngIf="organisationPicker$ | async as picker">
 
-  <div *ngIf="picker.show" class="organisation-picker">
+  <div *ngIf="picker.show" class="vws-organisation-picker">
 
-    <label for="organisation-selection">
+    <label class="vws-label" for="organisation-selection">
       Organisation:
     </label>
 
     <select
       id="organisation-selection"
+      class="vws-input"
       #organisationSelect
       [value]="picker.selectedOrganisationId"
       (change)="selectOrganisation(organisationSelect.value)"

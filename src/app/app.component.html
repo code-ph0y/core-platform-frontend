@@ -1,32 +1,37 @@
-<!-- Organisation selector -->
-<ng-container *ngIf="organisationPicker$ | async as picker">
+<!-- Organisation and application selectors -->
+<ng-container *ngIf="contextPicker$ | async as picker">
+  <div *ngIf="picker.showOrganisation || picker.showApplication" class="vws-organisation-picker vws-context-picker">
 
-  <div *ngIf="picker.show" class="vws-organisation-picker">
-
-    <label class="vws-label" for="organisation-selection">
-      Organisation:
-    </label>
-
-    <select
-      id="organisation-selection"
-      class="vws-input"
-      #organisationSelect
-      [value]="picker.selectedOrganisationId"
-      (change)="selectOrganisation(organisationSelect.value)"
-    >
-
-      <option value="" disabled>
-        Select an organisation
-      </option>
-
-      <option
-        *ngFor="let organisation of picker.organisations"
-        [value]="organisation.id"
+    <ng-container *ngIf="picker.showOrganisation">
+      <label class="vws-label" for="organisation-selection">Organisation:</label>
+      <select
+        id="organisation-selection"
+        class="vws-input"
+        [ngModel]="picker.selectedOrganisationId"
+        (ngModelChange)="selectOrganisation($event)"
       >
-        {{ organisation.label || organisation.name }}
-      </option>
+        <option value="" disabled>Select an organisation</option>
+        <option *ngFor="let organisation of picker.organisations" [value]="organisation.id">
+          {{ organisation.label || organisation.name }}
+        </option>
+      </select>
+    </ng-container>
 
-    </select>
+    <ng-container *ngIf="picker.showApplication">
+      <label class="vws-label" for="application-selection">Application:</label>
+      <select
+        id="application-selection"
+        class="vws-input"
+        [ngModel]="picker.selectedApplicationId"
+        (ngModelChange)="selectApplication($event)"
+      >
+        <option value="" disabled>Select an application</option>
+        <option *ngFor="let application of picker.applications" [value]="application.id">
+          {{ application.label }}
+        </option>
+      </select>
+    </ng-container>
+
   </div>
 </ng-container>
 

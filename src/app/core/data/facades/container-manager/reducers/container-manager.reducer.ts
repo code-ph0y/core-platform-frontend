@@ -5,12 +5,14 @@ import { ContainerSpec } from '../../../../plugins/containers/container-spec';
 
 export interface ContainerManagerState {
   current: ContainerSpec | null;
+  applicationId: string | null;
   loading: boolean;
   error: string | null;
 }
 
 export const initialContainerManagerState: ContainerManagerState = {
   current: null,
+  applicationId: null,
   loading: false,
   error: null
 };
@@ -31,9 +33,10 @@ export const containerManagerReducer = createReducer(
    * Clear the previous definition so stale or unauthorised
    * content is not displayed during navigation.
    */
-  on(CMActions.loadPageDefinition, state => ({
+  on(CMActions.loadPageDefinition, (state, { applicationId }) => ({
     ...state,
     current: null,
+    applicationId,
     loading: true,
     error: null
   })),

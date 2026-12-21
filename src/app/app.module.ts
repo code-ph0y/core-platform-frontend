@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { NgModule, inject, provideAppInitializer } from '@angular/core';
 import { ThemeService } from './core/theme/theme.service';
@@ -14,6 +15,7 @@ import { CoreModule } from './core.module';
   ],
   imports: [
     BrowserModule,
+    FormsModule,
     AppRoutingModule,
     CoreModule,
     SharedModule,

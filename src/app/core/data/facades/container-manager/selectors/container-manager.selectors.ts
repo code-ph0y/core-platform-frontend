@@ -20,3 +20,9 @@ export const selectPageDefinitionError = createSelector(
   selectContainerManagerState,
   s => s?.error ?? null
 );
+
+/** Owning application of the current resolved page request. */
+export const selectCurrentApplicationId = createSelector(
+  selectContainerManagerState,
+  s => s?.applicationId ?? null
+);

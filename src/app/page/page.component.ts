@@ -27,7 +27,6 @@ export interface ContainerComponentInterface {
 @Component({
   selector: 'app-page',
   templateUrl: './page.component.html',
-  styleUrls: ['./page.component.css'],
   standalone: false
 })
 export class PageComponent implements OnInit, OnDestroy {

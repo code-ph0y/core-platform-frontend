@@ -27,25 +27,37 @@ export function assertActionIdentity(applicationId: unknown, actionName: unknown
 
 /** Resolve metadata bindings exactly once; bound values are literal JSON. */
 export function resolveActionParameters(template: unknown, formValues: unknown): ActionParameters {
-  return prepare(template, formValues, true);
+  return prepare(template, formValues, "form");
 }
 
 export function copyActionParameters(parameters: unknown): ActionParameters {
-  return prepare(parameters, {}, false);
+  return prepare(parameters, {}, null);
 }
 
-function prepare(template: unknown, formValues: unknown, resolveBindings: boolean): ActionParameters {
-  if (!plain(template) || !plain(formValues)) throw new Error('Invalid Action parameter configuration');
+/** Row actions resolve only their explicitly named row fields. */
+export function resolveRowActionParameters(template: unknown, row: unknown): ActionParameters {
+  return prepare(template, row, "row");
+}
+
+const rowReference = /^\$row\.([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*)$/;
+
+function prepare(template: unknown, values: unknown, bindingSource: "form" | "row" | null): ActionParameters {
+  if (!plain(template) || !plain(values)) throw new Error('Invalid Action parameter configuration');
   let nodes = 0;
   function visit(value: unknown, depth: number, resolve: boolean): ActionValue {
     if (++nodes > 10000 || depth > 16) throw new Error('Action parameters exceed complexity limit');
     if (typeof value === 'string') {
       if (resolve && value.startsWith('$')) {
-        const match = reference.exec(value);
-        if (!match || unsafe.has(match[1]) || !own(formValues as object, match[1])) {
-          throw new Error('Invalid or missing form binding');
+        const match = (bindingSource === "row" ? rowReference : reference).exec(value);
+        if (!match) throw new Error('Invalid or missing Action binding');
+        let bound: unknown = values;
+        for (const segment of match[1].split('.')) {
+          if (unsafe.has(segment) || !plain(bound) || !own(bound, segment)) {
+            throw new Error('Invalid or missing Action binding');
+          }
+          bound = bound[segment];
         }
-        return visit((formValues as Record<string, unknown>)[match[1]], depth, false);
+        return visit(bound, depth, false);
       }
       return value;
     }
@@ -63,5 +75,5 @@ function prepare(template: unknown, formValues: unknown, resolveBindings: boolea
     }
     return output;
   }
-  return visit(template, 0, resolveBindings) as ActionParameters;
+  return visit(template, 0, bindingSource !== null) as ActionParameters;
 }

@@ -1,4 +1,4 @@
-import { assertActionIdentity, copyActionParameters, resolveActionParameters } from './action-bindings';
+import { assertActionIdentity, copyActionParameters, resolveActionParameters, resolveRowActionParameters } from './action-bindings';
 
 describe('Action parameter bindings', () => {
   it('resolves explicit bindings and nested literals without forwarding other form fields', () => {
@@ -22,6 +22,15 @@ describe('Action parameter bindings', () => {
     for (const value of [undefined, NaN, Infinity, new Date(), new Array(1)]) {
       expect(() => resolveActionParameters({ value: '$form.value' }, { value })).toThrow();
     }
+  });
+  it('resolves explicit nested row fields without forwarding data or interpreting bound strings', () => {
+    expect(resolveRowActionParameters({ id: '$row.role._key', label: '$row.label' },
+      { role: { _key: '123' }, label: '$form.literal', secret: 'private' }))
+      .toEqual({ id: '123', label: '$form.literal' });
+    for (const value of ['$row.missing', '$row.role.constructor', '$form.label']) {
+      expect(() => resolveRowActionParameters({ value }, { role: {}, label: 'name' })).toThrow();
+    }
+    expect(() => resolveActionParameters({ id: '$row._key' }, { _key: '123' })).toThrow();
   });
   it('rejects excessive nesting and expansion', () => {
     let value: unknown = 'end';

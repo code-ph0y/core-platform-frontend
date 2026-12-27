@@ -11,18 +11,11 @@ import { AppState } from '../core/data/facades/index.facade';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 
-import { ContainerCreationService } from '../core/data/services/container-creation/container-creation.service';
+import { ContainerRenderer } from '../core/plugins/containers/container-renderer';
 
 import {
   selectPageDefinition
 } from '../core/data/facades/container-manager/selectors/container-manager.selectors';
-
-export interface ContainerComponentInterface {
-  container?: any;
-  attributes?: any;
-  data?: any;
-  children?: ContainerComponentInterface[];
-}
 
 @Component({
   selector: 'app-page',
@@ -41,7 +34,7 @@ export class PageComponent implements OnInit, OnDestroy {
 
   constructor(
     private store: Store<AppState>,
-    private containerCreation: ContainerCreationService
+    private renderer: ContainerRenderer
   ) {}
 
   ngOnInit(): void {
@@ -59,32 +52,8 @@ export class PageComponent implements OnInit, OnDestroy {
           return;
         }
 
-        const children = Array.isArray(schema.children)
-          ? schema.children
-          : [];
-
-        for (const childDef of children) {
-          if (version !== this.renderVersion) {
-            return;
-          }
-
-          if (!childDef) {
-            continue;
-          }
-
-          const componentRef =
-            await this.containerCreation.createChild(
-              childDef,
-              this.entry
-            );
-
-          // Prevent an older asynchronous render from
-          // leaving components behind after a page change.
-          if (version !== this.renderVersion) {
-            componentRef?.destroy();
-            return;
-          }
-        }
+        await this.renderer.createChildren(schema.children, this.entry, schema.data,
+          () => version === this.renderVersion);
       });
   }
 

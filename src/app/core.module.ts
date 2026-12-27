@@ -22,9 +22,16 @@ import { GlobalErrorHandler } from './core/data/facades/authentication/intercept
 
 import { environment } from '../environments/environment';
 import { DataManagerEffects } from './core/data/facades/data-manager/effects/data-manager.effects';
+import { CONTAINER_RESOLVER, ContainerResolver } from './core/plugins/containers/container-renderer';
 import { PLUGIN_EVENT_HANDLER } from './core/plugins/nodes/plugin-event';
 import { PluginInteractionService } from './core/data/services/plugin-interaction/plugin-interaction.service';
 import { AuthTokenInterceptor } from './core/data/facades/authentication/interceptors/auth-token.interceptor';
+
+// Application registry adapter. A standalone Studio supplies its own resolver.
+const resolveContainer: ContainerResolver = async id => {
+  const { containerMap } = await import('./core/plugins/containers/container-map');
+  return Object.prototype.hasOwnProperty.call(containerMap, id) ? containerMap[id] : undefined;
+};
 
 @NgModule({
   imports: [
@@ -62,6 +69,7 @@ import { AuthTokenInterceptor } from './core/data/facades/authentication/interce
     !environment.production ? StoreDevtoolsModule.instrument({ maxAge: 25 }) : [],
   ],
   providers: [
+    { provide: CONTAINER_RESOLVER, useValue: resolveContainer },
     { provide: PLUGIN_EVENT_HANDLER, useExisting: PluginInteractionService },
     // Facades, services
     AuthenticationFacade,

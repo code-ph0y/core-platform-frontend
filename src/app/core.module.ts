@@ -22,6 +22,8 @@ import { GlobalErrorHandler } from './core/data/facades/authentication/intercept
 
 import { environment } from '../environments/environment';
 import { DataManagerEffects } from './core/data/facades/data-manager/effects/data-manager.effects';
+import { CONTAINER_DATA_SOURCE } from './core/plugins/containers/container-data-source';
+import { DataManagerContainerSource } from './core/data/services/container-data-source/data-manager-container-source.service';
 import { CONTAINER_RESOLVER, ContainerResolver } from './core/plugins/containers/container-renderer';
 import { PLUGIN_EVENT_HANDLER } from './core/plugins/nodes/plugin-event';
 import { PluginInteractionService } from './core/data/services/plugin-interaction/plugin-interaction.service';
@@ -70,6 +72,7 @@ const resolveContainer: ContainerResolver = async id => {
   ],
   providers: [
     { provide: CONTAINER_RESOLVER, useValue: resolveContainer },
+    { provide: CONTAINER_DATA_SOURCE, useExisting: DataManagerContainerSource },
     { provide: PLUGIN_EVENT_HANDLER, useExisting: PluginInteractionService },
     // Facades, services
     AuthenticationFacade,

@@ -22,6 +22,8 @@ import { GlobalErrorHandler } from './core/data/facades/authentication/intercept
 
 import { environment } from '../environments/environment';
 import { DataManagerEffects } from './core/data/facades/data-manager/effects/data-manager.effects';
+import { PLUGIN_EVENT_HANDLER } from './core/plugins/nodes/plugin-event';
+import { PluginInteractionService } from './core/data/services/plugin-interaction/plugin-interaction.service';
 import { AuthTokenInterceptor } from './core/data/facades/authentication/interceptors/auth-token.interceptor';
 
 @NgModule({
@@ -60,6 +62,7 @@ import { AuthTokenInterceptor } from './core/data/facades/authentication/interce
     !environment.production ? StoreDevtoolsModule.instrument({ maxAge: 25 }) : [],
   ],
   providers: [
+    { provide: PLUGIN_EVENT_HANDLER, useExisting: PluginInteractionService },
     // Facades, services
     AuthenticationFacade,
     AlertService,

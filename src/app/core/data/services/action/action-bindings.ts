@@ -1,5 +1,8 @@
-export type ActionValue = string | number | boolean | null | ActionValue[] | ActionParameters;
-export interface ActionParameters { [name: string]: ActionValue; }
+import { copyJsonObject } from '../../../plugins/registry/json-value';
+import type { JsonObject, JsonValue } from '../../../plugins/registry/json-value';
+
+export type ActionValue = JsonValue;
+export type ActionParameters = JsonObject;
 
 export interface FormActionDefinition {
   applicationId: string;
@@ -31,7 +34,7 @@ export function resolveActionParameters(template: unknown, formValues: unknown):
 }
 
 export function copyActionParameters(parameters: unknown): ActionParameters {
-  return prepare(parameters, {}, null);
+  return copyJsonObject(parameters);
 }
 
 /** Row actions resolve only their explicitly named row fields. */

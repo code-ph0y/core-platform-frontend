@@ -1,10 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, Injector } from '@angular/core';
+import { ShellInteractionService } from './shell-interaction.service';
 import { Router } from '@angular/router';
-import { Observable, catchError, defaultIfEmpty, defer, from, map, of, take } from 'rxjs';
+import { Observable, catchError, concat, concatMap, defaultIfEmpty, defer, from, map, of, take } from 'rxjs';
 import type { BaseNodeConfig, NodeContext } from '../../../plugins/nodes/node-spec';
-import type { PluginEventContext, PluginEventHandler, PluginEventResult, PluginInteractionState } from '../../../plugins/nodes/plugin-event';
+import type { ContainerPluginEventContext, PluginEventRequest, PluginEventHandler, PluginEventResult, PluginInteractionState } from '../../../plugins/nodes/plugin-event';
 import { ActionExecutionService } from '../action/action-execution.service';
 import { assertActionIdentity, resolveActionParameters, resolveRowActionParameters } from '../action/action-bindings';
+import type { ActionParameters } from '../action/action-bindings';
 import { DataManagerFacade } from '../../facades/data-manager/data-manager.facade';
 import { rowRoute } from './row-route';
 
@@ -17,7 +19,8 @@ export class PluginInteractionService implements PluginEventHandler {
   constructor(
     private readonly actions: ActionExecutionService,
     private readonly data: DataManagerFacade,
-    private readonly router: Router
+    private readonly router: Router,
+    @Inject(Injector) private readonly injector: Injector | null = null
   ) {}
 
   describe(config: BaseNodeConfig, context: NodeContext): PluginInteractionState {
@@ -42,8 +45,10 @@ export class PluginInteractionService implements PluginEventHandler {
     }
   }
 
-  handle({ config, context, event }: PluginEventContext): Observable<PluginEventResult> {
+  handle(request: PluginEventRequest): Observable<PluginEventResult> {
     return defer(() => {
+      if ('container' in request) return this.handleContainer(request);
+      const { config, context, event } = request;
       if (event.type !== 'click' || !this.describe(config, context).enabled) return of({ error: invalid });
       const row = context.scope === 'row' || config.bindingSource === 'row';
       if (typeof config.navigate === 'string') {
@@ -76,25 +81,67 @@ export class PluginInteractionService implements PluginEventHandler {
 
       if (typeof config.confirm === 'string' && config.confirm && !window.confirm(config.confirm)) return of({});
 
-      return this.actions.execute(action.applicationId, action.actionName, parameters).pipe(
-        take(1),
-        map(() => {
-          try {
-            this.data.refreshPageData();
-            return { success: 'Action completed successfully.' };
-          } catch {
-            return { success: 'Action completed successfully. Reload the page to see updated data.' };
-          }
-        }),
-        defaultIfEmpty({ error: 'The context changed before the result was received. Check the current data before retrying.' }),
-        catchError((error: unknown) => of({ error: this.actionError(error) }))
-      );
+      return this.execute(action.applicationId, action.actionName, parameters, false);
     });
   }
 
-  private actionError(error: unknown): string {
+  private handleContainer({ container, attributes, context, event }: ContainerPluginEventContext): Observable<PluginEventResult> {
+    if (container !== 'form') {
+      // Resolve shell dependencies only for shell events, not normal Action nodes.
+      const shell = this.injector?.get(ShellInteractionService, null);
+      return shell?.handle({ container, attributes, context, event }) ?? of({ error: 'No shell handler is configured.' });
+    }
+    if (event.type !== 'submit' || !context.form) return of({ error: invalid });
+    const form = context.form;
+    form.markAllAsTouched();
+    if (!form.valid) return of({ error: 'Please check the form fields.' });
+    const values: Record<string, unknown> = Object.create(null);
+    for (const [key, control] of Object.entries(form.controls)) {
+      if (control.enabled) values[key] = control.value;
+    }
+    const action = attributes.submitAction;
+    if (!action || typeof action !== 'object' || Array.isArray(action)) return of({ error: invalid });
+    const { applicationId, actionName, parameters: template } = action as Record<string, unknown>;
+    let parameters: ActionParameters;
+    try {
+      assertActionIdentity(applicationId, actionName);
+      parameters = resolveActionParameters(template, values);
+    } catch {
+      return of({ error: 'The form Action configuration is invalid or incomplete.' });
+    }
+    return this.execute(applicationId as string, actionName as string, parameters, true);
+  }
+
+  private execute(applicationId: string, actionName: string, parameters: ActionParameters, form: boolean): Observable<PluginEventResult> {
+    const success = 'Action completed successfully.';
+    const refresh = (): PluginEventResult => {
+      try {
+        this.data.refreshPageData();
+        return { success, ...(form ? { refresh: 'requested' as const } : {}) };
+      } catch {
+        return {
+          success: form
+            ? success + ' Data refresh could not be requested. Reload the page to see updated data.'
+            : success + ' Reload the page to see updated data.',
+          ...(form ? { refresh: 'failed' as const } : {})
+        };
+      }
+    };
+    return this.actions.execute(applicationId, actionName, parameters).pipe(
+      take(1),
+      // Edit forms must invalidate their old snapshot BEFORE refresh can emit
+      // a new record (including synchronous host implementations).
+      concatMap(() => form
+        ? concat(of<PluginEventResult>({ success, refresh: 'pending' }), defer(() => of(refresh())))
+        : of(refresh())),
+      defaultIfEmpty({ error: 'The context changed before the result was received. Check the current data before retrying.' }),
+      catchError((error: unknown) => of({ error: this.actionError(error, form) }))
+    );
+  }
+
+  private actionError(error: unknown, form = false): string {
     switch ((error as { status?: number } | null)?.status) {
-      case 400: return 'The submitted values were rejected.';
+      case 400: return form ? 'The submitted values were rejected. Please check the form.' : 'The submitted values were rejected.';
       case 401: return 'Your session is no longer valid. Please sign in again.';
       case 403: return 'You do not have permission to perform this Action.';
       case 404: return 'The Action or requested record is unavailable.';

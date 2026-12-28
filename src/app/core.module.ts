@@ -25,6 +25,7 @@ import { DataManagerEffects } from './core/data/facades/data-manager/effects/dat
 import { CONTAINER_DATA_SOURCE } from './core/plugins/containers/container-data-source';
 import { DataManagerContainerSource } from './core/data/services/container-data-source/data-manager-container-source.service';
 import { CONTAINER_RESOLVER, ContainerResolver } from './core/plugins/containers/container-renderer';
+import { PLUGIN_ALERT_SOURCE } from './core/plugins/containers/container-alerts/alert-source';
 import { PLUGIN_EVENT_HANDLER } from './core/plugins/nodes/plugin-event';
 import { PluginInteractionService } from './core/data/services/plugin-interaction/plugin-interaction.service';
 import { AuthTokenInterceptor } from './core/data/facades/authentication/interceptors/auth-token.interceptor';
@@ -74,6 +75,7 @@ const resolveContainer: ContainerResolver = async id => {
     { provide: CONTAINER_RESOLVER, useValue: resolveContainer },
     { provide: CONTAINER_DATA_SOURCE, useExisting: DataManagerContainerSource },
     { provide: PLUGIN_EVENT_HANDLER, useExisting: PluginInteractionService },
+    { provide: PLUGIN_ALERT_SOURCE, useExisting: AlertService },
     // Facades, services
     AuthenticationFacade,
     AlertService,
